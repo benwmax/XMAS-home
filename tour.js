@@ -27,7 +27,10 @@ const scene=new T.Scene(),camera=new T.PerspectiveCamera(50,1,.03,90)
 const loader=new T.TextureLoader()
 const maps=views.map(v=>{
 const map=loader.load(v[1]);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return map})
-const surface=new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map:maps[0]}))
+import {tourWater} from './water.js'
+const waterTime={value:0}
+const surfaces=maps.map((map,i)=>i>=3?tourWater(i,map,waterTime):new T.MeshBasicMaterial({map}))
+const surface=new T.Mesh(new T.PlaneGeometry(),surfaces[0])
 scene.add(surface)
 let index=0, width,height,distance,extent,base,zoom=1,tx=0,ty=0,px=0,py=0,z=1,paused=false,clock=0,fade=1,ready=false
 const clamp=T.MathUtils.clamp
@@ -84,7 +87,7 @@ function visit(i,initial=false){
  index=i
  const [,url,d,floor]=views[i]
  distance=d;extent=d*1.04
- surface.material.map=maps[i]
+ surface.material=surfaces[i]
  // Reproject the yard and walkway onto a receding ground plane, keeping
  // vertical architectural lines on the facade. The near ground receives snow.
  const g=new T.PlaneGeometry(1,1,120,160),p=g.attributes.position
@@ -152,6 +155,7 @@ function show(){
 }
 function render(t){
  const dt=Math.min(.09,(t-last)*.001);last=t
+ waterTime.value+=dt
  if(!paused)clock+=dt
  if(!maps[index].image)return
  const spring=1-Math.exp(-dt*(document.body.classList.contains('moving')?5:12))

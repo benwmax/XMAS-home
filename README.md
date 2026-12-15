@@ -10,7 +10,7 @@ The five photographic scenes are AI-generated interpretations based on public [l
 
 ## Editing
 
-The photo tour uses tour.js and the images in tour/. The free-orbit exterior model, plants and materials are in scene.js. Both modes use shell.html and entry.js. Run npm ci and npm run build to regenerate Briarbend.html. On Windows with Edge installed, npm test exercises the navigation, snow controls, zoom and mobile layout, then captures previews.
+The pool and spa animation uses water.js. Run node check-water.cjs to check motion in both modes. The photo tour uses tour.js and the images in tour/. The free-orbit exterior model, plants and materials are in scene.js. Both modes use shell.html and entry.js. Run npm ci and npm run build to regenerate Briarbend.html. On Windows with Edge installed, npm test exercises the navigation, snow controls, zoom and mobile layout, then captures previews.
 
 ## Materials
 

@@ -285,25 +285,13 @@ box(x,2.08,z,n*.4+.3,.135,.23,snow,a)}
 fence(-9.45,-10.4,62,pi/2);fence(9.5,-10.4,62,pi/2);fence(-3.99,-22.8,27);fence(4.4,-22.8,15)
 fence(-8.5,1,5);fence(8.5,1,5)
 import {Reflector} from 'three/addons/objects/Reflector.js'
-const waterShader={...Reflector.ReflectorShader,fragmentShader:`
-uniform sampler2D tDiffuse;
-varying vec4 vUv;
-void main(){
-vec2 st=vUv.xy/vUv.w;
-float a=sin(st.y*656.+sin(st.x*49.))*cos(st.y*331.+st.x*30.);
-float b=sin(st.y*1510.+sin(st.x*84.)*2.)+sin(692.*st.y-42.*st.x);
-vec2 wobble=vec2(.003*b,.024*a+.006*b);
-vec3 reflected=texture2D(tDiffuse,st+wobble).rgb;
-reflected+=texture2D(tDiffuse,st+wobble*.81).rgb;
-reflected+=texture2D(tDiffuse,st+wobble*.55).rgb;
-gl_FragColor=vec4(vec3(.003,.042,.071)*(.93+a*.16+b*.05)+reflected*.17,1.);
-#include <colorspace_fragment>
-}`}
-const pool=new Reflector(new T.CircleGeometry(1,96),{shader:waterShader,textureWidth:768,textureHeight:512,multisample:0,clipBias:.001})
+import {reflectionShader} from './water.js'
+const waterShader=reflectionShader(Reflector.ReflectorShader)
+const pool=new Reflector(new T.RingGeometry(0,1,160,72),{shader:waterShader,textureWidth:768,textureHeight:512,multisample:0,clipBias:.001})
 pool.rotation.x=-pi/2;pool.position.set(-3.3,.248,-16.5);pool.scale.set(4.31,3.54,1)
 scene.add(pool)
 // Sample the same reflected image for the raised spa, aligned in pool coordinates.
-let spaGeometry=new T.CircleGeometry(1,80)
+let spaGeometry=new T.RingGeometry(0,1,96,40)
 let pos=spaGeometry.attributes.position
 for(let i=0;i<pos.count;i++)pos.setXYZ(i,(pos.getX(i)*1.57-1)/4.31,(pos.getY(i)*1.44+2.8)/3.54,.312)
 const spa=mesh(spaGeometry,pool.material)
@@ -470,4 +458,4 @@ let paused=false,prev=performance.now(),timer
 document.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{if(i<3)setView(i);else{paused=!paused;b.textContent=paused?'Resume snow':'Pause snow'}b.blur()})
 function show(){document.body.classList.remove('idle');clearTimeout(timer);timer=setTimeout(()=>document.body.classList.add('idle'),3700)}
 show();window.onpointermove=window.onpointerdown=show
-renderer.setAnimationLoop(t=>{if(!paused)time.value+=Math.min(.25,(t-prev)*.001);prev=t;controls.update();spa.visible=pool.visible=camera.position.z<-5||camera.position.y>8||Math.abs(camera.position.x)>10;sky.position.copy(camera.position);renderer.render(scene,camera)})
+renderer.setAnimationLoop(t=>{pool.material.uniforms.waterTime.value+=Math.min(.09,(t-prev)*.001);if(!paused)time.value+=Math.min(.25,(t-prev)*.001);prev=t;controls.update();spa.visible=pool.visible=camera.position.z<-5||camera.position.y>8||Math.abs(camera.position.x)>10;sky.position.copy(camera.position);renderer.render(scene,camera)})
