@@ -26,6 +26,59 @@ vec3 surfaceWave(vec2 p, float spa) {
 }
 `
 
+// Each water-space cell emits drops at staggered times and new random
+// locations. A spreading crest, trough and secondary ring perturb reflections.
+const splashes = `
+uniform float rainClock,rainRate;
+vec3 dropHash(vec3 p) {
+  p=fract(p*vec3(.1031,.1030,.0973));
+  p+=dot(p,p.yxz+33.33);
+  return fract((p.xxy+p.yzz)*p.zyx);
+}
+vec3 rainRipples(vec2 p){
+  if(rainRate<=0.)return vec3(0.);
+  vec2 grid=p*3.68;
+  vec2 cell=floor(grid);
+  vec3 sum=vec3(0.);
+  float rate=.03+.97*rainRate;
+  float t=rainClock*1.48;
+  // Short-lived points of spray between the larger ripples.
+  vec2 micro=grid*2.15;
+  vec2 site=floor(micro);
+  float eventTime=rainClock*4.5+dropHash(vec3(site,13.)).x;
+  vec3 impact=dropHash(vec3(site,floor(eventTime)));
+  if(impact.z<rainRate*rainRate){
+    vec2 v=fract(micro)-(.2+.6*impact.xy);
+    float age=fract(eventTime);
+    float pulse=exp(-100.*dot(v,v)-7.*age);
+    sum.z+=pulse*.72;
+    sum.xy+=v*pulse*1.5;
+  }
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+    vec2 id=cell+vec2(float(i),float(j));
+    float tick=t+dropHash(vec3(id,2.4)).z;
+    vec3 hash=dropHash(vec3(id,floor(tick)+37.));
+    if(hash.z>rate)continue;
+    vec2 delta=grid-id-hash.xy;
+    float d=length(delta);
+    float age=fract(tick);
+    float radius=(.41+.29*hash.y)*age*(1.25-.25*age);
+    float x=d-radius;
+    if(x>.12||x<-.26)continue;
+    float fade=(1.-smoothstep(.05,.94,age))*(.47+.53*hash.x)*(.6+.4*rainRate);
+    float outer=exp(-x*x*490.);
+    float inner=exp(-(x+.082)*(x+.082)*420.);
+    float tail=exp(-(x+.16)*(x+.16)*520.);
+    float slope=outer-inner+.45*tail;
+    vec2 direction=delta/max(d,.001);
+    float sparkle=exp(-d*d*95.-age*16.);
+    sum.xy+=direction*slope*fade*.084;
+    sum.z+=fade*(.21*outer-.15*inner+.065*tail+.17*slope*direction.y+sparkle);
+  }
+  return sum;
+}
+`
+
 // Trace the waterline in the original 1536 x 1024 tour frames.
 // A soft inner boundary keeps the coping, snow and furniture still.
 function waterMask(view) {
@@ -34,8 +87,8 @@ function waterMask(view) {
   const ctx=c.getContext('2d')
   ctx.fillStyle='black';ctx.fillRect(0,0,c.width,c.height)
   const paths=view===3?[
-    'M0 799 Q32 745 140 711 L307 667 Q384 648 403 618 L870 557 Q948 548 1024 558 L1260 601 Q1250 642 1350 664 L1480 699 L1410 760 L1071 651 Q1020 644 1006 676 Q934 664 861 675 Q843 636 778 652 L535 696 Q491 704 498 744 L502 789 Q55 912 0 806 Z',
-    'M670 749 L865 698 Q931 685 1003 702 L1271 795 L1154 867 Q1030 902 803 856 Z'
+    'M12 801 Q42 732 171 696 L307 667 Q384 648 403 618 L870 557 Q948 548 1024 558 L1255 603 Q1250 642 1350 664 L1472 703 L1405 758 L1071 651 Q1020 644 1006 673 Q934 662 861 673 Q843 636 778 652 L535 696 Q486 704 496 744 L500 789 Q55 910 12 806 Z',
+    'M670 749 L865 698 Q931 685 1003 702 L1271 795 L1145 860 Q1015 903 803 855 Z'
   ]:['M-28 712 Q387 688 675 670 Q917 659 1041 727 Q1027 738 983 757 L952 780 Q742 847 524 1046 L-28 1046 Z']
   paths.forEach((d,i)=>{
     const path=new Path2D(d)
@@ -49,12 +102,13 @@ function waterMask(view) {
   return texture
 }
 
-export function tourWater(view,map,waterTime) {
+export function tourWater(view,map,waterTime,impacts) {
   const material=new T.MeshBasicMaterial({map})
   const waterline=waterMask(view)
+  material.addEventListener('dispose',()=>waterline.dispose())
   material.onBeforeCompile=shader=>{
-    Object.assign(shader.uniforms,{waterTime,waterline:{value:waterline},patio:{value:view===4}})
-    shader.fragmentShader=waves+`
+    Object.assign(shader.uniforms,impacts,{waterTime,waterline:{value:waterline},patio:{value:view===4}})
+    shader.fragmentShader=waves+splashes+`
       uniform sampler2D waterline;
       uniform bool patio;
     `+shader.fragmentShader.replace('#include <map_fragment>',`
@@ -71,6 +125,10 @@ export function tourWater(view,map,waterTime) {
         vec2 p=vec2((uv.x-.5)*8.8,3.8)*depth;
         if(spa>.5)p=(uv-vec2(.61,.19))*vec2(6.8,11.5);
         vec3 w=surfaceWave(p,spa);
+        vec2 splashPos=vec2(p.x,1.47*p.y);
+        if(spa>.5)splashPos=(uv-vec2(.61,.19))*vec2(7.8,16.8);
+        vec3 drop=rainRipples(splashPos);
+        w.xy+=drop.xy;
         vec2 offset=w.xy*vec2(.066,.025)*(.63+.87*nearSide);
         float edge=smoothstep(.02,.97,wet);
         vec2 tap=uv+edge*offset;
@@ -82,6 +140,8 @@ export function tourWater(view,map,waterTime) {
         vec3 lit=mix(refracted,moved,.58+.42*spec);
         lit*=mix(1.,shimmer,.32+.68*spec);
         lit+=vec3(.98,.76,.42)*spec*.25*smoothstep(.035,.09,w.y);
+        lit+=max(0.,drop.z)*vec3(.52,.69,.81);
+        lit*=1.+min(drop.z,0.)*.9;
         color=mix(original,lit,edge*smoothstep(.12,.88,valid));
       }
       diffuseColor.rgb*=color;
@@ -91,7 +151,7 @@ export function tourWater(view,map,waterTime) {
 }
 
 export function reflectionShader(base){
-  return {...base,uniforms:{...base.uniforms,waterTime:{value:0}},
+  return {...base,uniforms:{...base.uniforms,waterTime:{value:0},rainRate:{value:0},rainClock:{value:0}},
     vertexShader:waves+`
       uniform mat4 textureMatrix;
       varying vec4 vUv;
@@ -106,7 +166,7 @@ export function reflectionShader(base){
         vUv=textureMatrix*vec4(vertex,1.);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(vertex,1.);
       }`,
-    fragmentShader:waves+`
+    fragmentShader:waves+splashes+`
       uniform sampler2D tDiffuse;
       varying vec4 vUv;
       varying vec3 world;
@@ -114,6 +174,8 @@ export function reflectionShader(base){
       void main(){
         vec2 p=world.xz+spa*vec2(4.3,19.3);
         vec3 w=surfaceWave(p,spa);
+        vec3 drop=rainRipples(p);
+        w.xy+=drop.xy;
         vec3 normal=normalize(vec3(-w.x,1.,-w.y));
         vec3 eye=normalize(cameraPosition-world);
         float fresnel=.14+.8*pow(1.-clamp(dot(normal,eye),0.,1.),4.);
@@ -125,8 +187,9 @@ export function reflectionShader(base){
                   +texture2D(tDiffuse,st+wobble*1.16).rgb*.17;
         vec3 base=vec3(.004,.115,.145)*(1.+w.x*2.+w.y*2.);
         if(spa>.5)base+=vec3(.025,.26,.27)*exp(-3.*dot(p,p))*(1.+w.y*4.);
-        gl_FragColor=vec4(mix(base,light,fresnel),1.);
+        vec3 water=mix(base,light,fresnel);
+        water+=max(0.,drop.z)*vec3(.49,.64,.79);
+        gl_FragColor=vec4(water*(1.+min(drop.z,0.)*.9),1.);
         #include <colorspace_fragment>
       }`}
 }
-

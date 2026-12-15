@@ -50,5 +50,35 @@ button:focus-visible,a:focus-visible{outline:2px solid white}
 <a id="free" href="#model">3D orbit</a></div>
 <div id="locations" class="chrome" role="navigation" aria-label="Tour stops"></div>
 </main>
+<style>
+#climate{position:fixed;z-index:6;left:20px;top:20px;color:#f9fbff}
+#forecast,#conditions{background:#0a182ae8;backdrop-filter:blur(19px);border:1px solid #ffffff38;box-shadow:0 4px 22px #0003}
+#forecast{height:50px;display:flex;align-items:center;gap:10px}
+#forecast span:last-child{font-size:17px;line-height:12px;margin-top:-5px}
+#climate svg{height:21px;width:21px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#conditions{position:absolute;top:58px;left:0;width:min(280px,100vw - 58px);padding:15px;border-radius:21px;max-height:calc(100dvh - 136px);overflow:auto}
+#conditions header,#amount label{display:flex;align-items:center;justify-content:space-between}
+#conditions header{font-size:16px;margin:0 0 10px 4px}
+#closeWeather{font-size:20px;padding:0 7px}
+#presets,#storms{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#presets button,#storms button{display:flex;align-items:center;gap:9px;background:#ffffff0c;border:1px solid transparent;border-radius:12px;padding:11px 10px}
+#presets button:last-child{grid-column:1/-1}
+#storms{margin-top:10px;padding-top:10px;border-top:1px solid #ffffff28}
+#storms button:hover,#presets button:hover{background:#ffffff1f}
+#storms button[aria-pressed=true],#presets button[aria-pressed=true]{border-color:#ffdba8;background:#f4d6a619}
+#amount{margin:15px 3px 0;border-top:1px solid #ffffff30;padding-top:13px;font-size:13px}
+#strength{color:#ffdfb7}
+#intensity{width:100%;margin:10px 0 1px;accent-color:#ffe2b5;cursor:pointer;min-height:24px}
+@media(max-width:600px){#climate{left:12px;top:12px}#forecast{padding:10px 12px;gap:6px}}
+@media(max-width:402px){#forecast span{display:none}}
+</style>
+<aside id="climate">
+<button hidden id="forecast" aria-expanded="false" aria-label="Weather" aria-controls="conditions" title="Weather"></button>
+<section id="conditions" hidden aria-label="Weather settings">
+<header><strong>Weather</strong><button id="closeWeather" aria-label="Close weather">×</button></header>
+<div id="presets"></div>
+<div id="storms" role="group" aria-label="Extreme weather"></div>
+<div id="amount"><label for="intensity"><span id="kind"></span><span id="strength"></span></label>
+<input type="range" id="intensity" min="0" max="100" step="1"></div>
+</section></aside>
 <script>/*scene*/</script></html>
-

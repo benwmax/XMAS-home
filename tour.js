@@ -25,14 +25,39 @@ const stage=el('stage'),still=el('still'),context=still.getContext('2d')
 const renderer=new T.WebGLRenderer({canvas:stage,antialias:true,preserveDrawingBuffer:true})
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(50,1,.03,90)
 const loader=new T.TextureLoader()
-const maps=views.map(v=>{
-const map=loader.load(v[1]);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return map})
+import {weatherPanel,precipitation} from './weather.js'
+import frontSpring from './seasons/spring/front.png'
+import porchSpring from './seasons/spring/porch.png'
+import gardenSpring from './seasons/spring/garden.png'
+import poolSpring from './seasons/spring/pool.png'
+import patioSpring from './seasons/spring/patio.png'
+import frontSummer from './seasons/summer/front.png'
+import porchSummer from './seasons/summer/porch.png'
+import gardenSummer from './seasons/summer/garden.png'
+import poolSummer from './seasons/summer/pool.png'
+import patioSummer from './seasons/summer/patio.png'
+import frontFall from './seasons/fall/front.png'
+import porchFall from './seasons/fall/porch.png'
+import gardenFall from './seasons/fall/garden.png'
+import poolFall from './seasons/fall/pool.png'
+import patioFall from './seasons/fall/patio.png'
+import frontRainy from './seasons/rainy/front.png'
+import porchRainy from './seasons/rainy/porch.png'
+import gardenRainy from './seasons/rainy/garden.png'
+import poolRainy from './seasons/rainy/pool.png'
+import patioRainy from './seasons/rainy/patio.png'
 import {tourWater} from './water.js'
+const frames={
+  Winter:views.map(v=>v[1]),
+  Spring:[frontSpring,porchSpring,gardenSpring,poolSpring,patioSpring],
+  Summer:[frontSummer,porchSummer,gardenSummer,poolSummer,patioSummer],
+  Fall:[frontFall,porchFall,gardenFall,poolFall,patioFall],
+  Rainy:[frontRainy,porchRainy,gardenRainy,poolRainy,patioRainy]
+}
 const waterTime={value:0}
-const surfaces=maps.map((map,i)=>i>=3?tourWater(i,map,waterTime):new T.MeshBasicMaterial({map}))
-const surface=new T.Mesh(new T.PlaneGeometry(),surfaces[0])
+const surface=new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial())
 scene.add(surface)
-let index=0, width,height,distance,extent,base,zoom=1,tx=0,ty=0,px=0,py=0,z=1,paused=false,clock=0,fade=1,ready=false
+let index=0, width,height,distance,extent,base,zoom=1,tx=0,ty=0,px=0,py=0,z=1,fade=1,ready=false
 const clamp=T.MathUtils.clamp
 const buttons=[]
 function button(parent,label,content,action,className=''){
@@ -87,7 +112,7 @@ function visit(i,initial=false){
  index=i
  const [,url,d,floor]=views[i]
  distance=d;extent=d*1.04
- surface.material=surfaces[i]
+ selectSurface()
  // Reproject the yard and walkway onto a receding ground plane, keeping
  // vertical architectural lines on the facade. The near ground receives snow.
  const g=new T.PlaneGeometry(1,1,120,160),p=g.attributes.position
@@ -109,44 +134,34 @@ function visit(i,initial=false){
  if(!initial)z=1.08
 }
 el('center').onclick=reset
-function weather(){
- const b=el('weather')
- b.title=paused?'Resume snow':'Pause snow';b.setAttribute('aria-label',b.title)
- b.innerHTML=icon(paused?'M6 4l14 8-14 8z':'M12 2v20M3 7l18 10M3 17L21 7M9 4l3 3 3-3M9 20l3-3 3 3M3 10l4-1-1-4M21 14l-4 1 1 4M3 14l4 1-1 4M21 10l-4-1 1-4')
+const weatherFX=precipitation(scene)
+let season='Winter'
+// Retain only four decoded frames. Discard stale requests on rapid changes.
+const recent=new Map()
+let request=0
+async function selectSurface(){
+ const version=++request
+ const i=index, selected=season, key=selected+'-'+i
+ stage.dataset.loading=key
+ let material=recent.get(key)
+ if(!material){
+   const texture=await loader.loadAsync(frames[selected][i])
+   if(version!==request){texture.dispose();return}
+   texture.colorSpace=T.SRGBColorSpace
+   texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
+   material=i>=3?tourWater(i,texture,waterTime,weatherFX.impacts):new T.MeshBasicMaterial({map:texture})
+ }else recent.delete(key)
+ recent.set(key,material)
+ surface.material=material
+ if(recent.size>4){
+   const [oldest,unused]=recent.entries().next().value
+   recent.delete(oldest)
+   unused.map.dispose()
+   unused.dispose()
+ }
+ stage.dataset.view=key
+ delete stage.dataset.loading
 }
-weather();el('weather').onclick=()=>{paused=!paused;weather();el('weather').blur()}
-// Real world particles with aerodynamic drift and lens defocus near the camera.
-const snowGeo=new T.BufferGeometry(),data=[]
-for(let i=0;i<6700;i++)data.push(Math.random()*24-12,Math.random()*16-8,-.8-Math.random()*12)
-snowGeo.setAttribute('position',new T.Float32BufferAttribute(data,3))
-const uniforms={time:{value:0},focal:{value:1}}
-const snowMat=new T.ShaderMaterial({uniforms,depthWrite:false,transparent:true,
-vertexShader:`
-uniform float time,focal;
-varying float alpha,blur;
-void main(){
- vec3 p=position;
- float r=fract(position.x*84.33+position.z*4.65);
- p.y=mod(p.y+8.-time*(.43+.69*r),16.)-8.;
- p.x+=.48*sin(p.z+time*.55)+.18*sin(p.y*1.44+time*.95+r*24.);
- vec4 mv=modelViewMatrix*vec4(p,1.);
- float d=max(.23,-mv.z);
- gl_Position=projectionMatrix*mv;
- blur=1.-smoothstep(.34,3.3,d);
- float size=focal*(.012+r*r*.021+.019*blur)/d;
- gl_PointSize=clamp(size,1.,34.);
- alpha=(.36+.53*r)*smoothstep(.2,1.45,d)*(1.-.75*blur);
-}`,
-fragmentShader:`
-varying float alpha,blur;
-void main(){
- vec2 q=gl_PointCoord*2.-1.;
- q.x*=1.35-.35*blur;
- float a=1.-smoothstep(.12,.99,length(q));
- gl_FragColor=vec4(.94,.965,1.,alpha*a);
-}`})
-const falling=new T.Points(snowGeo,snowMat);falling.frustumCulled=false;scene.add(falling)
-
 let last=performance.now(),timeout
 function show(){
  document.body.classList.remove('quiet')
@@ -156,8 +171,7 @@ function show(){
 function render(t){
  const dt=Math.min(.09,(t-last)*.001);last=t
  waterTime.value+=dt
- if(!paused)clock+=dt
- if(!maps[index].image)return
+ if(stage.dataset.loading||!surface.material.map?.image)return
  const spring=1-Math.exp(-dt*(document.body.classList.contains('moving')?5:12))
  z+=(zoom-z)*spring;px+=(tx-px)*spring;py+=(ty-py)*spring
  const mag=Math.max(1,z)*base
@@ -170,7 +184,7 @@ function render(t){
  const f=distance*(1-advance)/half
  camera.projectionMatrix.makePerspective((x/half-camera.aspect)*camera.near/f,(x/half+camera.aspect)*camera.near/f,(y/half+1)*camera.near/f,(y/half-1)*camera.near/f,camera.near,camera.far)
  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
- uniforms.time.value=clock;uniforms.focal.value=stage.height*f*.5
+ weatherFX.frame(dt,stage.height*f*.5)
  renderer.render(scene,camera)
  for(const [pin,at] of pins){
  const v=at.clone().project(camera)
@@ -221,7 +235,11 @@ window.onkeydown=e=>{
  if(e.key==='+'||e.key==='=')zoomAt(1.25,width/2,height/2)
  if(e.key==='-')zoomAt(.8,width/2,height/2)
  if(e.key==='Escape'||e.key==='0')reset()
- if(e.code==='Space'&&e.target===document.body){e.preventDefault();el('weather').click()}
+ if(e.code==='Space'&&e.target===document.body&&!el('weather').hidden){e.preventDefault();el('weather').click()}
 }
-visit(0,true);show();renderer.setAnimationLoop(render)
-
+weatherPanel(settings=>{
+ weatherFX.set(settings)
+ if(settings.changed){season=settings.name;if(distance)selectSurface()}
+})
+visit(0,true)
+show();renderer.setAnimationLoop(render)

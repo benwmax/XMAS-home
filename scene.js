@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
+import {weatherPanel,precipitation} from './weather.js'
 const scene=new T.Scene(), camera=new T.PerspectiveCamera(42,1,.14,140), renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
 document.body.prepend(renderer.domElement)
 const controls=new OrbitControls(camera,renderer.domElement)
@@ -9,7 +10,12 @@ const V=(...p)=>new T.Vector3(...p),pi=Math.PI,{sin,cos}=Math
 let seed=4108
 function rand(){return (seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296}
 scene.fog=new T.FogExp2(0x758ba7,.011)
-scene.add(new T.HemisphereLight(0x91b6e3,0x937872,.85))
+const ambient=new T.HemisphereLight(0x91b6e3,0x937872,.85)
+scene.add(ambient)
+const winterLayer=new T.Group(),summerLayer=new T.Group(),springLayer=new T.Group()
+scene.add(winterLayer,summerLayer,springLayer)
+let layer=scene
+const skyMode={value:0}
 const sun=new T.DirectionalLight(0xc2dcff,1.08)
 sun.position.set(9,16,-10);scene.add(sun);sun.shadow.intensity=.77
 renderer.shadowMap.enabled=true
@@ -23,7 +29,8 @@ Object.assign(sun.shadow.camera,{left:-19,right:19,bottom:-22,top:22,near:.1,far
 sun.shadow.camera.updateProjectionMatrix()
 sun.shadow.autoUpdate=false;sun.shadow.needsUpdate=true
 function mesh(g,m){let o=new T.Mesh(g,m);scene.add(o);return o}
-const sky=mesh(new T.SphereGeometry(105,48,32),new T.ShaderMaterial({side:T.BackSide,vertexShader:`varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec3 v;
+const sky=mesh(new T.SphereGeometry(105,48,32),new T.ShaderMaterial({uniforms:{mode:skyMode},side:T.BackSide,vertexShader:`varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec3 v;
+uniform int mode;
 float hash(vec2 p){return fract(sin(dot(mod(p,100.),vec2(13.38,87.11)))*4121.1);}
 float cloud(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0)),f.x),mix(hash(i+vec2(0.,1)),hash(i+1.),f.x),f.y);}
 void main(){
@@ -35,6 +42,13 @@ for(int i=0;i<7;i++){a+=w*cloud(u);u=mat2(1.7,-1.2,1.2,1.7)*u;w*=.53;}
 vec3 col=mix(vec3(.56,.59,.66),vec3(.025,.066,.136),smoothstep(-.11,.45,n.y));
 col+=vec3(.204,.213,.235)*(a-.54);
 col+=vec3(.94,.88,.72)*((1.-smoothstep(.014,.015,d))*.85+.4*exp(-d*27.)+.18*exp(-d*6.))*(1.4-a);
+if(mode>0){
+ float h=smoothstep(-.07,.46,n.y);
+ col=mix(vec3(.89,.94,1.),vec3(.14,.55,.93),h);
+ if(mode==3)col=mix(vec3(1.,.76,.49),vec3(.30,.57,.8),h);
+ col=mix(col,vec3(1.),smoothstep(.56,.91,a)*.75);
+ if(mode==4)col=mix(vec3(.34,.43,.51),vec3(.08,.15,.25),h)+.42*(a-.53);
+}
 gl_FragColor=vec4(col,1.);}`}))
 function texture(draw,size=512){
 let c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size)
@@ -108,8 +122,9 @@ temp.position.set(x,y,z);temp.scale.set(w,h,d)
 if(typeof rot==='number')temp.rotation.set(0,rot,0)
 else temp.quaternion.copy(rot)
 temp.updateMatrix()
-let k=g.uuid+m.uuid
-if(!batches.has(k))batches.set(k,{g,m,list:[]})
+const group=(c===snow&&m===lit||c===0xcad8e6||c===0xadccea||c===red||c===gold||m===shine)?winterLayer:layer
+let k=g.uuid+m.uuid+group.uuid
+if(!batches.has(k))batches.set(k,{g,m,group,list:[]})
 batches.get(k).list.push([temp.matrix.clone(),new T.Color(c)])}
 const snow=0xe3edff,trim=0xe0d8c9,wood=0x4a2d29,green=0x124638,gold=0xffb83f,red=0xed182d
 function box(x,y,z,w,h,d,c=trim,a=0,m=lit){put(cube,m,c,x,y,z,w,h,d,a)}
@@ -215,7 +230,9 @@ blob(-1.44,1.37,-.38,.06,.06,.08,gold)
 function wreath(x,y,z,r){for(let i=0;i<44;i++){let t=i*2*pi/44,u=x+r*cos(t),v=y+r*sin(t);blob(u,v,z,r*.37,r*.34,.11,green)
 if(i%3===0)bulb(u,v,z+.12,i%2?red:gold,.024)}
 for(let s of [-1,1])blob(x+s*.12,y-r,z+.14,.14,.094,.056,red)}
+layer=winterLayer
 wreath(-1,2.12,-.31,.31)
+layer=scene
 box(-2.69,1.92,1.69,.55,.28,.1,trim)
 const number=texture((c,s)=>{c.fillStyle='#fff0cf';c.fillRect(0,0,s,s);c.fillStyle='#241712';c.font='bold 178px Georgia';c.scale(1,1.85);c.fillText('4108',60,200)})
 put(quad,new T.MeshBasicMaterial({map:number}),0xffffff,-2.69,1.92,1.75,.49,.24,1)
@@ -277,6 +294,10 @@ snowfield.vertexColors=true
 ground.computeVertexNormals()
 const field=mesh(ground,snowfield);field.receiveShadow=true
 box(0,-.24,0,130,.46,130,snow)
+layer=summerLayer
+box(0,-.24,0,130,.46,130,0x507a38)
+box(-3.3,.015,-16.5,11,.045,10,0xb7a98c)
+layer=scene
 spot(0,-4,27,21);spot(0,1,23,7)
 function fence(x,z,n,a=0){
 for(let i=-n;i<=n;i++){let X=x+.2*i*cos(a),Z=z-.2*i*sin(a)
@@ -345,7 +366,9 @@ let a=i*2.4,b=Math.sqrt(i/24)
 let u=x+cos(a)*r*b,v=y-depth*.8*b*b+.024*cos(23*i),w=z+sin(a)*width*b
 put(ball,lit,i>14?0xcad8e6:snow,u,v,w,r*.31,depth*(.48+.17*sin(i)),width*.32)}
 }
+const leaves=[],flowers=[]
 function bush(x,z,r,h){
+flowers.push([x,z,r,h])
 crust(x,h*.995,z,r*.76,.165,r*.59)
 blob(x,h*.47,z,r*.84,h*.42,r*.68,0x0e2b20)
 for(let i=0;i<110;i++){
@@ -362,6 +385,7 @@ let start=p
 for(let i=1;i<=3;i++){
 dir=dir.clone().add(V(rand()*.34-.17,.06,rand()*.34-.17)).normalize()
 let q=p.clone().addScaledVector(dir,len/3)
+if(n===0&&i===3)leaves.push(q)
 let w=r*(1-i*.12)
 rod(p.toArray(),q.toArray(),w,wood,stick)
 if(n>=2&&dir.y<.97)rod(p.clone().add(V(0,w*.89,0)).toArray(),q.clone().add(V(0,w*.88,0)).toArray(),w*.5,snow,taper)
@@ -417,45 +441,101 @@ for(let dx of [-1,1])for(let dz of [-1,1])box(u+dx*.08,.65,z+dz*.08,.019,.256,.0
 box(u,.521,z,.212,.034,.214,wood)}
 }}
 
-for(const {g,m,list} of batches.values()){
+const leafMap=texture((c,s)=>{
+  for(let j=0;j<260;j++){
+    const a=rand()*pi*2,r=rand()**.54*s*.43
+    c.fillStyle=['#777','#bbb','#eee','#fff'][j%4]
+    c.beginPath();c.ellipse(s*.5+r*cos(a),s*.5+r*sin(a),s*.044,s*.022,a*5,0,2*pi);c.fill()
+  }
+},256)
+const canopy=new T.MeshLambertMaterial({map:leafMap,alphaTest:.4,side:T.DoubleSide})
+layer=summerLayer
+for(const p of leaves){
+  for(let j=0;j<2;j++){
+    const w=.8+rand()*.94
+    put(quad,canopy,rand()<.38?0xffd39a:0xffffff,p.x,p.y,p.z,w,w*.86,1,
+      new T.Quaternion().setFromEuler(new T.Euler(rand()*2,pi*j/2+rand(),rand())))
+  }
+}
+layer=springLayer
+for(const [x,z,r,h] of flowers)for(let j=0;j<70;j++){
+ const a=rand()*pi*2,v=rand()*1.2
+ blob(x+r*cos(a)*sin(v),h*(.49+.62*cos(v)),z+r*.89*sin(a)*sin(v),.064,.055,.064,j%3?0xff609c:0xffeee4)
+}
+layer=scene
+for(const {g,m,group,list} of batches.values()){
 let inst=new T.InstancedMesh(g,m,list.length)
 list.forEach(([t,c],i)=>{inst.setMatrixAt(i,t);inst.setColorAt(i,c)})
-inst.castShadow=!m.transparent&&!rooms.includes(m)&&m!==bright;inst.receiveShadow=true;scene.add(inst)}
+inst.castShadow=!m.transparent&&!rooms.includes(m)&&m!==bright;inst.receiveShadow=true;group.add(inst)}
 batches.clear()
-const time={value:0},scale={value:1}
-function points(data,flakes=false){
+const scale={value:1}
+function lightPoints(data){
 let g=new T.BufferGeometry()
 for(let [name,v] of [['position',data.flatMap(p=>p.slice(0,3))],['tint',data.flatMap(p=>new T.Color(p[3]).toArray())],['size',data.map(p=>p[4])]])g.setAttribute(name,new T.Float32BufferAttribute(v,name==='size'?1:3))
-const m=new T.ShaderMaterial({uniforms:{time,scale},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
-vertexShader:`attribute float size;attribute vec3 tint;uniform float time,scale;varying vec3 c;varying float s;
-void main(){vec3 p=position;c=tint;s=size;
-${flakes?'p.y=mod(p.y-time*(.36+size*15.),19.);p.x+=.5*sin(p.z+time*.59)+.28*sin(time*1.14+p.y);':''}
-vec4 mv=modelViewMatrix*vec4(p,1.);
+const m=new T.ShaderMaterial({uniforms:{scale},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+vertexShader:`attribute float size;attribute vec3 tint;uniform float scale;varying vec3 c;varying float s;
+void main(){c=tint;s=size;
+vec4 mv=modelViewMatrix*vec4(position,1.);
 gl_Position=projectionMatrix*mv;
-gl_PointSize=clamp(scale*size*${flakes?'2.':'17.'}/max(.2,-mv.z),1.,${flakes?'16.':'850.'});}`,
+gl_PointSize=clamp(scale*size*17./max(.2,-mv.z),1.,850.);}`,
 fragmentShader:`varying vec3 c;varying float s;void main(){
 float d=length(gl_PointCoord-.5)*2.;
-${flakes?'gl_FragColor=vec4(c,.76*(1.-smoothstep(.23,1.,d)));':'float core=1.-smoothstep(.05,.148,d);gl_FragColor=s>.2?vec4(c,.19*exp(-d*d*6.)):vec4(c*(.92*exp(-d*4.9)+core)+vec3(.67*core),1.);'}
+float core=1.-smoothstep(.05,.148,d);gl_FragColor=s>.2?vec4(c,.19*exp(-d*d*6.)):vec4(c*(.92*exp(-d*4.9)+core)+vec3(.67*core),1.);
 }`})
-let p=new T.Points(g,m);p.frustumCulled=false;scene.add(p)}
-points(lights)
-points(Array.from({length:6200},()=>[rand()*48-24,rand()*19,rand()*62-36,0xd3e5ff,.011+rand()**4*.041]),true)
+let p=new T.Points(g,m);p.frustumCulled=false;winterLayer.add(p)}
+lightPoints(lights)
+const weatherFX=precipitation(scene,true)
+Object.assign(pool.material.uniforms,weatherFX.impacts)
+const frost=sprays[1].map,christmas=rooms[0].map
+const walkway=powder.clone()
+for(const mesh of scene.children)if(mesh.material===powder&&mesh.geometry.attributes.position.getY(0)<1)mesh.material=walkway
+weatherPanel(settings=>{
+  weatherFX.set(settings)
+  if(!settings.changed)return
+  const {name,snow:winter,rain}=settings
+  const mode=['Winter','Spring','Summer','Fall','Rainy'].indexOf(name)
+  skyMode.value=mode
+  winterLayer.visible=winter
+  summerLayer.visible=!winter
+  springLayer.visible=mode===1
+  canopy.color.set([0xffffff,0x98c547,0x508224,0xf4891f,0x3e7839][mode])
+  sprays[1].map=winter?frost:sprays[0].map
+  rooms[0].map=winter?christmas:rooms[1].map
+  for(const room of rooms)room.color.set(winter||rain?0xffffff:0x7290ac)
+  field.scale.y=winter?1:.11
+  field.material.color.set([0xffffff,0x78af43,0x5d8e33,0xb39b49,0x42683b][mode])
+  powder.color.set(winter?0xffffff:0x555353)
+  powder.roughness=rain?.32:.83
+  walkway.roughness=rain?.15:.83
+  scene.fog.color.set(winter?0x758ba7:rain?0x697f8c:0xd5e7ff)
+  scene.fog.density=rain?.024:.011
+  ambient.color.set(winter?0x91b6e3:rain?0xbbcce4:0xd8edff)
+  ambient.intensity=[.85,1.68,1.8,1.55,.93][mode]
+  sun.position.set(...[[9,16,-10],[12,16,8],[-7,19,7],[-15,9,8],[5,18,4]][mode])
+  sun.color.set([0xc2dcff,0xfff5db,0xfff3da,0xffbc70,0xabbcd8][mode])
+  sun.intensity=[1.08,2.15,2.5,2.42,.58][mode]
+  scene.children.forEach(o=>{if(o.isPointLight)o.visible=winter||rain})
+  sun.shadow.needsUpdate=true
+  mirrorView.identity()
+})
 let view=0
 function setView(i){
 view=i
 controls.enableDamping=false
 controls.update()
 controls.enableDamping=true
-let extra=Math.max(0,1.46/camera.aspect-1)
+let extra=Math.min(.18,Math.max(0,1.46/camera.aspect-1))
+camera.fov=Math.min(85,2*T.MathUtils.radToDeg(Math.atan(Math.tan(T.MathUtils.degToRad(21))*Math.max(1,1.33/camera.aspect))))
+camera.updateProjectionMatrix()
 controls.target.set(...[[0,3.82,1],[-2,2.54,-13],[0,1,-6]][i])
 camera.position.set(...[[-3,2.26,21+extra*14],[-5.6,7.1,-30.5-extra*10],[-17,26,19+extra*27]][i])
 controls.update()
-document.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('active',i===j))}
+document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('active',i===j))}
 function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight)
 camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();scale.value=renderer.domElement.height*1.3;setView(view)}
 resize();window.onresize=resize
-let paused=false,prev=performance.now(),timer
-document.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{if(i<3)setView(i);else{paused=!paused;b.textContent=paused?'Resume snow':'Pause snow'}b.blur()})
+let prev=performance.now(),timer
+document.querySelectorAll('nav button:not(#snow)').forEach((b,i)=>b.onclick=()=>{setView(i);b.blur()})
 function show(){document.body.classList.remove('idle');clearTimeout(timer);timer=setTimeout(()=>document.body.classList.add('idle'),3700)}
 show();window.onpointermove=window.onpointerdown=show
-renderer.setAnimationLoop(t=>{pool.material.uniforms.waterTime.value+=Math.min(.09,(t-prev)*.001);if(!paused)time.value+=Math.min(.25,(t-prev)*.001);prev=t;controls.update();spa.visible=pool.visible=camera.position.z<-5||camera.position.y>8||Math.abs(camera.position.x)>10;sky.position.copy(camera.position);renderer.render(scene,camera)})
+renderer.setAnimationLoop(t=>{pool.material.uniforms.waterTime.value+=Math.min(.09,(t-prev)*.001);weatherFX.frame(Math.min(.09,(t-prev)*.001),scale.value);prev=t;controls.update();spa.visible=pool.visible=camera.position.z<-5||camera.position.y>8||Math.abs(camera.position.x)>10;sky.position.copy(camera.position);renderer.render(scene,camera)})

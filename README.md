@@ -1,16 +1,22 @@
 # Christmas on Briarbend
 
-Open Briarbend.html in a WebGL 2 browser. It contains both tours, including all five night views, the 3D model and textures. It works offline.
+Open Briarbend.html in a WebGL 2 browser. It contains both tours, including five locations in five weather presets, the 3D model and textures. It works offline.
+
+## Weather
+
+Open the upper-left weather menu to switch between Spring, Summer, Fall, Winter and Rainy. The last preset and two independent intensity settings stay with the tab as you switch between the tour and orbit. Winter starts with Christmas lights and snow. Rainy uses a wet evening scene. Choose Blizzard or Downpour to jump to full intensity. Select Winter or Rainy to restore the previous regular setting. Adjusting the slider sets a new regular intensity. Gusts, spray and visibility respond to intensity. Rain creates expanding ripples and tiny splashes in the pool and spa. At 0%, precipitation and impacts stop while the ground remains snowy or wet. Pause freezes precipitation and impacts while the underlying water keeps moving.
+
+All 25 views use individual 1536 × 1024 images. The winter originals are in tour/. The full-size source PNGs are in seasons/spring/, seasons/summer/, seasons/fall/ and seasons/rainy/. The build packages these 20 additional views as high-quality JPEGs at the original resolution. The viewer caches four recent textures. Run node check-frames.cjs to verify all 25 WebGL uploads. The overlays and 3D precipitation are in weather.js. Run node check-weather.cjs to exercise both modes, slider memory and phone layout. Run node check-storms.cjs to exercise the two storm shortcuts and capture previews.
 
 ## Photo tour
 
-Use the markers, bottom navigation or left and right arrow keys to visit the front yard, porch, side gate, pool and patio. Drag to look around. Use a wheel, pinch or double click to zoom. Press 0 to reset or Space to toggle snowfall. Move the mouse or tap to reveal controls. Select 3D orbit for unrestricted exterior angles. Select Photo tour to return.
+Use the markers, bottom navigation or left and right arrow keys to visit the front yard, porch, side gate, pool and patio. Drag to look around. Use a wheel, pinch or double click to zoom. Press 0 to reset or Space to pause or resume precipitation. Move the mouse or tap to reveal controls. Select 3D orbit for unrestricted exterior angles. Select Photo tour to return.
 
-The five photographic scenes are AI-generated interpretations based on public [listing photos](https://www.redfin.com/TX/Dallas/4108-Briarbend-Rd-75287/home/32016262). Each has a limited field of view, a projected ground surface and live 3D snow. Small architectural and decoration details can differ between stops. The separate orbit model approximates hidden dimensions and rooflines. The visible interior decor and woodland setting are artistic additions.
+The five photographic scenes are AI-generated interpretations based on public [listing photos](https://www.redfin.com/TX/Dallas/4108-Briarbend-Rd-75287/home/32016262). Each has a limited field of view, a projected ground surface and live 3D precipitation. Small architectural and decoration details can differ between stops. The separate orbit model approximates hidden dimensions and rooflines. The visible interior decor and woodland setting are artistic additions.
 
 ## Editing
 
-The pool and spa animation uses water.js. Run node check-water.cjs to check motion in both modes. The photo tour uses tour.js and the images in tour/. The free-orbit exterior model, plants and materials are in scene.js. Both modes use shell.html and entry.js. Run npm ci and npm run build to regenerate Briarbend.html. On Windows with Edge installed, npm test exercises the navigation, snow controls, zoom and mobile layout, then captures previews.
+The pool and spa animation uses water.js. Run node check-water.cjs to check motion in both modes. The photo tour uses tour.js and the images in tour/ and seasons/. The free-orbit exterior model, plants and materials are in scene.js. Both modes use shell.html and entry.js. Run npm ci and npm run build to regenerate Briarbend.html. On Windows with Edge installed, npm test exercises the navigation, snow controls, zoom and mobile layout, then captures previews.
 
 ## Materials
 
