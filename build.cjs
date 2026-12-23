@@ -17,13 +17,14 @@ const seasonalPhotos = {
     })
   }
 }
-async function build() {
+async function build(exporting=false) {
   const result = await esbuild.build({
     entryPoints:['entry.js'], loader:{'.jpg':'dataurl','.png':'dataurl'},
-    plugins:[seasonalPhotos], bundle:true, minify:true, write:false
+    define:{TV_EXPORT:String(exporting)},plugins:[seasonalPhotos], bundle:true, minify:true, write:false
   })
   const js = result.outputFiles[0].text
   const html = fs.readFileSync('shell.html','utf8').replace('/*scene*/',()=>js.replace(/<\/script/gi,'<\\/script'))
-  fs.writeFileSync('index.html',html)
+  fs.writeFileSync(exporting?'export-temp.html':'index.html',html)
 }
-build().catch(err=>{console.error(err.message);process.exitCode=1})
+module.exports=build
+if(require.main===module)build().catch(err=>{console.error(err.message);process.exitCode=1})

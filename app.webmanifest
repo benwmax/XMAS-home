@@ -1,0 +1,14 @@
+{
+ "id":"./",
+ "name":"Christmas on Briarbend",
+ "short_name":"Briarbend",
+ "start_url":"./",
+ "scope":"./",
+ "display":"standalone",
+ "theme_color":"#08121d",
+ "background_color":"#08121d",
+ "icons":[
+  {"src":"icon-192.png","type":"image/png","sizes":"192x192"},
+  {"src":"icon-512.png","type":"image/png","sizes":"512x512","purpose":"any maskable"}
+ ]
+}

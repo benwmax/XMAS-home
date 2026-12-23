@@ -1,2 +1,4 @@
 node_modules/
 proof-*.jpg
+export-temp.html
+*.h264

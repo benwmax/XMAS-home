@@ -30,9 +30,10 @@ for(const event of ['fullscreenchange','webkitfullscreenchange']){
  document.addEventListener(event,()=>{if(!fullscreen())setTV(false)})
 }
 document.addEventListener('visibilitychange',keepAwake)
+const cast=document.getElementById('cast')
 if(location.hash==='#model'){
   const toolbar=tv.parentElement
-  toolbar.replaceChildren(tv,document.getElementById('return'))
+  toolbar.replaceChildren(tv,cast,document.getElementById('return'))
   document.body.append(toolbar)
   document.querySelector('main').remove()
   document.querySelector('nav').hidden=false

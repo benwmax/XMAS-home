@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08121d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./app.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Briarbend · TV</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#fff4df;font:16px system-ui;background:radial-gradient(ellipse at top,#172f46,#08121d 70%);min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+main{width:min(100%,1080px);min-width:0}
+header,footer,button,a{display:flex;align-items:center;gap:10px}
+header,footer{justify-content:space-between;flex-wrap:wrap}
+header{margin-bottom:18px}
+a{color:inherit;text-decoration:none;font-weight:600}
+small{letter-spacing:.13em;font-size:12px;color:#b8cddd}
+video{display:block;width:100%;aspect-ratio:16/9;max-height:72vh;background:black;border-radius:15px;box-shadow:0 12px 44px #0004;object-fit:contain}
+footer{margin-top:18px}
+select,button{border:1px solid #ffffff40;border-radius:24px;padding:11px 15px;font:600 16px system-ui}
+select{background:#172f46;color:#fff4df;max-width:100%}
+button{background:#ffe5ae;color:#0b1926;cursor:pointer}
+[hidden]{display:none}
+p{color:#c4d3df;line-height:1.5;font-size:14px;margin-bottom:0}
+#message{color:#ffe5ae}
+@media(max-height:550px) and (orientation:landscape){
+ main{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:10px 18px;align-items:center}
+ video{grid-area:1/1/6/2;max-height:85dvh}
+ small{display:none}header,footer,p{margin:0}p{font-size:13px}
+}
+</style>
+<main>
+<header><a id="back" href="./">‹ &nbsp; Briarbend tour</a><small>TV &nbsp; / &nbsp; 16:9</small></header>
+<video controls playsinline loop preload="metadata" x-webkit-airplay="allow" aria-label="Briarbend TV tour"></video>
+<footer>
+<select aria-label="Video weather">
+<option value="winter">Snowfall</option>
+<option value="blizzard">Blizzard</option>
+<option value="still-winter">Snow on ground</option>
+<option value="spring">Spring</option>
+<option value="summer">Summer</option>
+<option value="fall">Fall</option>
+<option value="rainy">Rain</option>
+<option value="downpour">Downpour</option>
+<option value="still-rainy">After rain</option>
+</select>
+<button hidden id="airplay"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M5 17H2V4h20v13h-3"/><path fill="currentColor" d="M12 13l7 8H5z"/></svg>AirPlay</button>
+</footer>
+<p>Press play, then choose your TV with AirPlay in Safari. Turn off Screen Mirroring first.</p>
+<p id="message" role="status"></p>
+</main>
+<script>
+const video=document.querySelector('video')
+const choose=document.querySelector('select')
+const picker=document.getElementById('airplay')
+const message=document.getElementById('message')
+const query=new URLSearchParams(location.search)
+if(query.get('mode')==='model')document.getElementById('back').href='./#model'
+if(location.protocol==='file:')document.getElementById('back').href='index.html'
+if([...choose.options].some(o=>o.value===query.get('weather')))choose.value=query.get('weather')
+function play(){
+ video.play().catch(()=>{message.textContent='Press play in the video to start.'})
+}
+function load(){
+ message.textContent=''
+ video.src='tv/'+choose.value+'.mp4'
+}
+choose.onchange=()=>{
+ load()
+ play()
+ query.set('weather',choose.value)
+ if(location.protocol!=='file:')history.replaceState(null,'','?'+query)
+}
+video.onerror=()=>{message.textContent='Could not load the video. Check your connection and try another preset.'}
+video.onplaying=()=>{message.textContent=''}
+if(typeof video.webkitShowPlaybackTargetPicker==='function'){
+ picker.hidden=false
+ picker.onclick=()=>{
+  if(video.paused)play()
+  video.webkitShowPlaybackTargetPicker()
+ }
+ video.addEventListener('webkitcurrentplaybacktargetiswirelesschanged',()=>{
+  picker.lastChild.textContent=video.webkitCurrentPlaybackTargetIsWireless?'On AirPlay':'AirPlay'
+ })
+}
+load()
+</script>
+</html>

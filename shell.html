@@ -1,4 +1,11 @@
 <!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Christmas on Briarbend</title>
+<link rel="manifest" href="./app.webmanifest">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<meta name="theme-color" content="#08121d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Briarbend">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 body{margin:0;background:#0b1832;color:#fff7e2;font:14px system-ui;overflow:hidden}
 canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
@@ -48,7 +55,8 @@ button:focus-visible,a:focus-visible{outline:2px solid white}
 <button id="weather" aria-label="Pause snow" title="Pause snow"></button>
 <button id="autoplay" aria-label="Autoplay" title="Start autoplay" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l13 8-13 8Z"/></svg><span>Autoplay</span></button>
 <button id="expand" aria-label="TV mode" title="TV mode for screen mirroring" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8"/></svg><span>TV</span></button>
-<a id="free" href="#model">3D orbit</a></div>
+<a id="cast" href="tv.html" aria-label="AirPlay video" title="AirPlay video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17H2V4h20v13h-3"/><path fill="currentColor" d="M12 13l7 8H5z"/></svg><span>AirPlay</span></a>
+<a id="free" href="#model" aria-label="3D orbit"><span>3D orbit</span></a></div>
 <div id="locations" class="chrome" role="navigation" aria-label="Tour stops"></div>
 </main>
 <style>
@@ -81,8 +89,8 @@ body.tv{--edge:min(4vw,5vh);--bottom:max(5vh,env(safe-area-inset-bottom))}
 #conditions{max-height:calc(100dvh - var(--top) - 110px - env(safe-area-inset-bottom))}
 .toolbar button[aria-pressed=true]{background:#fff4df;color:#17202c}
 #autoplay[aria-pressed=true] path{fill:currentColor}
-@media(max-width:660px){#autoplay span{display:none}}
-@media(max-width:460px){#forecast span{display:none}}
+@media(max-width:800px){#autoplay span,#cast span{display:none}}
+@media(max-width:540px){#forecast span{display:none}}
 #climate{transition:opacity .35s}
 .tv:is(.quiet,.idle){cursor:none}
 .tv:is(.quiet,.idle) canvas{cursor:none}
@@ -96,7 +104,7 @@ body.tv{--edge:min(4vw,5vh);--bottom:max(5vh,env(safe-area-inset-bottom))}
 }
 @media(min-width:1800px) and (min-height:1000px){body.tv{--ui:1.6}}
 @media(min-width:3000px) and (min-height:1800px){body.tv{--ui:2.5}}
-@media(max-width:540px){#expand span,#free svg{display:none}}
+@media(max-width:600px){#expand span,#free span{display:none}.toolbar a{box-sizing:border-box}}
 @media(max-width:380px){.toolbar button,.toolbar a{padding:0 6px;min-width:34px}#forecast{padding:8px}}
 </style>
 <aside id="climate">

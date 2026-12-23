@@ -295,4 +295,13 @@ weatherPanel(settings=>{
  if(settings.changed){finishDissolve();season=settings.name;if(distance)selectSurface()}
 })
 visit(0,true)
-show();renderer.setAnimationLoop(render)
+if(TV_EXPORT){
+ window.drawTVFrame=async n=>{
+   if(n===0)last=-1000/24
+   if(n%480===420)visit(index+1,false,true)
+   while(stage.dataset.loading)await new Promise(resolve=>setTimeout(resolve,5))
+   render(n*1000/24)
+ }
+}else{
+ show();renderer.setAnimationLoop(render)
+}

@@ -2,7 +2,19 @@
 
 Open index.html in a WebGL 2 browser. It contains both tours, including five locations in five weather presets, the 3D model and textures. It works offline.
 
-## Watching on a TV
+## Home Screen app
+
+Open [Briarbend](https://benwmax.github.io/XMAS-home/) in Safari. Choose Share → Add to Home Screen, enable Open as Web App if offered, then tap Add. Launch the new icon for the interactive tour without Safari's address bar. The web app needs a connection to load. The standalone index.html also works from disk for the interactive experience.
+
+## AirPlay video
+
+Turn off Screen Mirroring. Select the AirPlay icon in the tour or open the [TV player](https://benwmax.github.io/XMAS-home/tv.html) directly. Press play, then select your receiver with the AirPlay button in Safari. Choose a different weather preset to start a new video. The receiver needs network access to GitHub Pages.
+
+The player loops a 100-second 1536 × 864 H.264 video at 24 fps. Each movie contains five stops with 2.5-second dissolves. The tour selects the matching season, with separate videos for stopped precipitation, normal snow or rain, and storms at 80% or more. These are rendered presets. Use the interactive tour for exact intensity, zoom and navigation.
+
+Run node check-airplay.cjs to verify local playback and preset handoff in Edge. A physical receiver is needed to test AirPlay. To regenerate all videos, run node render-tv.cjs with Edge, H.264 WebCodecs encoding and FFmpeg available. Pass individual presets to rebuild only those files, for example node render-tv.cjs winter rainy.
+
+## Interactive screen mirroring
 
 Open [the tour](https://benwmax.github.io/XMAS-home/). On your Apple device, choose Screen Mirroring in Control Center and select the TV. Turn a phone sideways and tap the TV icon in the upper right. TV mode requests fullscreen and keeps the screen awake where supported. Controls fade after a few seconds. Tap or move the pointer to bring them back. Tap the TV icon again to exit.
 

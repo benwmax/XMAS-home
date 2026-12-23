@@ -28,6 +28,12 @@ export function weatherPanel(update){
     const {name}=state,rain=name==='Rainy',snow=name==='Winter',wet=rain||snow
     const active=state.storm||name
     const value=state.storm?100:wet?state[name]:0
+    let video=name.toLowerCase()
+    if(wet){
+      if(paused||!value)video='still-'+video
+      else if(value>=80)video=rain?'downpour':'blizzard'
+    }
+    get('cast').href='tv.html?weather='+video+(location.hash==='#model'?'&mode=model':'')
     const type=rain?'rain':'snow'
     const label=value===0?'Off':value<26?(rain?'Drizzle':'Flurries'):value<50?'Light':value<75?'Moderate':value<92?'Heavy':(rain?'Downpour':'Blizzard')
     const action=(paused?'Resume ':'Pause ')+type
