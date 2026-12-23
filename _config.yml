@@ -1,0 +1,13 @@
+# The interactive tour embeds its assets. Publish only the runtime files and
+# the two sets of videos, without duplicating the source art or test previews.
+exclude:
+  - tour
+  - seasons
+  - maps
+  - "*.jpg"
+  - "*.cjs"
+  - "*.js"
+  - shell.html
+  - package.json
+  - package-lock.json
+  - README.md

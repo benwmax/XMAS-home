@@ -1,4 +1,6 @@
 node_modules/
 proof-*.jpg
+proof-*.png
+tv/*.test.mp4
 export-temp.html
 *.h264

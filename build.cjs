@@ -17,10 +17,19 @@ const seasonalPhotos = {
     })
   }
 }
+// Offline video renders use lossless sources served by render-tv.cjs.
+const renderPhotos = {
+  name:'render-photos',
+  setup(build){
+    build.onLoad({filter:/\.png$/},({path})=>({
+      contents:require('node:path').relative(__dirname,path).split('\\').join('/'), loader:'text'
+    }))
+  }
+}
 async function build(exporting=false) {
   const result = await esbuild.build({
     entryPoints:['entry.js'], loader:{'.jpg':'dataurl','.png':'dataurl'},
-    define:{TV_EXPORT:String(exporting)},plugins:[seasonalPhotos], bundle:true, minify:true, write:false
+    define:{TV_EXPORT:String(exporting)},plugins:[exporting?renderPhotos:seasonalPhotos], bundle:true, minify:true, write:false
   })
   const js = result.outputFiles[0].text
   const html = fs.readFileSync('shell.html','utf8').replace('/*scene*/',()=>js.replace(/<\/script/gi,'<\\/script'))

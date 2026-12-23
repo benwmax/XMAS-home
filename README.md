@@ -10,9 +10,11 @@ Open [Briarbend](https://benwmax.github.io/XMAS-home/) in Safari. Choose Share �
 
 Turn off Screen Mirroring. Select the AirPlay icon in the tour or open the [TV player](https://benwmax.github.io/XMAS-home/tv.html) directly. Press play, then select your receiver with the AirPlay button in Safari. Choose a different weather preset to start a new video. The receiver needs network access to GitHub Pages.
 
-The player loops a 100-second 1536 × 864 H.264 video at 24 fps. Each movie contains five stops with 2.5-second dissolves. The tour selects the matching season, with separate videos for stopped precipitation, normal snow or rain, and storms at 80% or more. These are rendered presets. Use the interactive tour for exact intensity, zoom and navigation.
+The player defaults to **4K UHD** (3840 × 2160 HEVC) when the browser reports HEVC support. Select **HD** (1536 × 864 H.264) if your receiver has trouble with UHD. The receiving device and network determine actual playback resolution. For 4K, the renderer enlarges the original 1536 × 1024 PNGs with a Lanczos filter and mild sharpening, then renders the water, precipitation and transitions at 3840 × 2160.
 
-Run node check-airplay.cjs to verify local playback and preset handoff in Edge. A physical receiver is needed to test AirPlay. To regenerate all videos, run node render-tv.cjs with Edge, H.264 WebCodecs encoding and FFmpeg available. Pass individual presets to rebuild only those files, for example node render-tv.cjs winter rainy.
+Each 100-second loop runs at 24 fps and contains five stops with 2.5-second dissolves. The tour selects the matching season, with separate videos for stopped precipitation, normal snow or rain, and storms at 80% or more. Use the interactive tour for exact intensity, zoom and navigation.
+
+Run node check-airplay.cjs to verify local playback and preset handoff in Edge. Run node check-videos.cjs to inspect both sets of files with FFprobe. A physical receiver is needed to test AirPlay. To regenerate all videos, run node render-tv.cjs with Edge, 4K H.264 WebCodecs encoding, NVIDIA HEVC NVENC and FFmpeg available. Pass individual presets to rebuild only those files, for example node render-tv.cjs winter rainy.
 
 ## Interactive screen mirroring
 
