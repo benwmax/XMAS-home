@@ -46,6 +46,7 @@ button:focus-visible,a:focus-visible{outline:2px solid white}
 <div class="toolbar chrome">
 <button id="center" aria-label="Reset view" title="Reset view"></button>
 <button id="weather" aria-label="Pause snow" title="Pause snow"></button>
+<button id="autoplay" aria-label="Autoplay" title="Start autoplay" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l13 8-13 8Z"/></svg><span>Autoplay</span></button>
 <button id="expand" aria-label="TV mode" title="TV mode for screen mirroring" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8"/></svg><span>TV</span></button>
 <a id="free" href="#model">3D orbit</a></div>
 <div id="locations" class="chrome" role="navigation" aria-label="Tour stops"></div>
@@ -78,7 +79,10 @@ body.tv{--edge:min(4vw,5vh);--bottom:max(5vh,env(safe-area-inset-bottom))}
 .toolbar #return{position:static}
 #locations,nav{bottom:var(--bottom);transform-origin:bottom center}
 #conditions{max-height:calc(100dvh - var(--top) - 110px - env(safe-area-inset-bottom))}
-#expand[aria-pressed=true]{background:#fff4df;color:#17202c}
+.toolbar button[aria-pressed=true]{background:#fff4df;color:#17202c}
+#autoplay[aria-pressed=true] path{fill:currentColor}
+@media(max-width:660px){#autoplay span{display:none}}
+@media(max-width:460px){#forecast span{display:none}}
 #climate{transition:opacity .35s}
 .tv:is(.quiet,.idle){cursor:none}
 .tv:is(.quiet,.idle) canvas{cursor:none}

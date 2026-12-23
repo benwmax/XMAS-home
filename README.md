@@ -8,6 +8,8 @@ Open [the tour](https://benwmax.github.io/XMAS-home/). On your Apple device, cho
 
 Mirroring preserves the source screen's proportions. Some TVs show side bars with phones or tablets. For edge-to-edge framing, use a 16:9 display. Run node check-tv.cjs to check the layout in Edge.
 
+In the photo tour, select Autoplay beside the TV button to loop through Front yard, Porch, Side gate, Pool and Patio starting at the current view. Each stop lasts 18 seconds followed by a 2.5-second dissolve, shortened if you prefer reduced motion. Your weather, intensity and precipitation pause setting stay in effect. You can change them or jump to a different stop during playback. Tap the square stop icon to stay on the current view. Run node check-autoplay.cjs to test a full loop in a downpour.
+
 ## Weather
 
 Open the upper-left weather menu to switch between Spring, Summer, Fall, Winter and Rainy. The last preset and two independent intensity settings stay with the tab as you switch between the tour and orbit. Winter starts with Christmas lights and snow. Rainy uses a wet evening scene. Choose Blizzard or Downpour to jump to full intensity. Select Winter or Rainy to restore the previous regular setting. Adjusting the slider sets a new regular intensity. Gusts, spray and visibility respond to intensity. Rain creates expanding ripples and tiny splashes in the pool and spa. At 0%, precipitation and impacts stop while the ground remains snowy or wet. Pause freezes precipitation and impacts while the underlying water keeps moving.

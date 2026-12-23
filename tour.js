@@ -67,6 +67,29 @@ button(dock,'Previous stop',icon('M15 6l-6 6 6 6'),()=>visit(index-1),'round')
 views.forEach(([label],i)=>buttons.push(button(dock,label,label,()=>visit(i))))
 button(dock,'Next stop',icon('M9 6l6 6-6 6'),()=>visit(index+1),'round')
 let pins=[],pending
+const autoplay=el('autoplay')
+const holdMs=18000
+let playing=false,advanceAt=0,outgoing=null
+function restartHold(){advanceAt=performance.now()+holdMs}
+autoplay.onclick=()=>{
+ playing=!playing
+ autoplay.setAttribute('aria-pressed',playing)
+ autoplay.title=playing?'Stop autoplay':'Start autoplay'
+ autoplay.querySelector('span').textContent=playing?'Playing':'Autoplay'
+ autoplay.querySelector('path').setAttribute('d',playing?'M6 6h12v12H6Z':'M6 4l13 8-13 8Z')
+ autoplay.blur()
+ restartHold()
+ show()
+}
+document.addEventListener('visibilitychange',restartHold)
+function finishDissolve(){
+ if(!outgoing)return
+ outgoing.mesh.geometry.dispose()
+ outgoing=null
+ surface.material.opacity=1
+ document.body.classList.remove('moving')
+ restartHold()
+}
 function walk(to,u,v){
  clearTimeout(pending)
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){visit(to);return}
@@ -96,18 +119,25 @@ function size(){
  offset=(innerWidth-width)/2
  stage.style.left=still.style.left=offset+'px'
  still.style.width=width+'px';still.style.height=height+'px'
- renderer.setPixelRatio(Math.min(2,devicePixelRatio,Math.sqrt(8294400/(width*height))))
- renderer.setSize(width,height)
+ const ratio=Math.min(2,devicePixelRatio,Math.sqrt(8294400/(width*height)))
+ if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio)
+ if(stage.clientWidth!==width||stage.clientHeight!==height||!stage.style.width)renderer.setSize(width,height)
  camera.aspect=width/height
  base=Math.max(1,camera.aspect/1.5)*1.013
  camera.fov=T.MathUtils.radToDeg(2*Math.atan(.52/base))
  camera.updateProjectionMatrix()
  reset();px=tx;py=ty;z=1
 }
-function visit(i,initial=false){
+function visit(i,initial=false,automatic=false){
+ finishDissolve()
+ restartHold()
  clearTimeout(pending);i=(i+views.length)%views.length
  if(i===index&&!initial){document.body.classList.remove('moving');reset();return}
- if(!initial){
+ if(automatic){
+   // Keep both water surfaces animated while drawing precipitation only once.
+   outgoing={mesh:surface.clone(),camera:camera.clone(),start:null}
+   document.body.classList.add('moving')
+ }else if(!initial){
  still.width=stage.width;still.height=stage.height;still.style.width=width+'px';still.style.height=height+'px'
  context.drawImage(stage,0,0);still.style.opacity=1;fade=0
  document.body.classList.add('moving')
@@ -124,7 +154,8 @@ function visit(i,initial=false){
  const k=1/(1+Math.max(0,.5-y-floor)*(i===1?2.2:3.5))
  p.setXYZ(j,x*1.5*extent*k,y*extent*k,-d*k)
  }
- surface.geometry.dispose();surface.geometry=g
+ if(!outgoing)surface.geometry.dispose()
+ surface.geometry=g
  buttons.forEach((b,n)=>{b.classList.toggle('active',n===i);b.setAttribute('aria-current',n===i?'step':'false')})
  el('pins').replaceChildren()
  pins=views[i][5].map(([to,u,v])=>{
@@ -134,7 +165,7 @@ function visit(i,initial=false){
  return [b,new T.Vector3((u-.5)*extent*1.5*k,(.5-v)*extent*k,-distance*k)]
  })
  size()
- if(!initial)z=1.08
+ if(!initial&&!automatic)z=1.08
 }
 el('center').onclick=reset
 const weatherFX=precipitation(scene)
@@ -153,6 +184,7 @@ async function selectSurface(){
    texture.colorSpace=T.SRGBColorSpace
    texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
    material=i>=3?tourWater(i,texture,waterTime,weatherFX.impacts):new T.MeshBasicMaterial({map:texture})
+   material.transparent=true
  }else recent.delete(key)
  recent.set(key,material)
  surface.material=material
@@ -188,7 +220,18 @@ function render(t){
  camera.projectionMatrix.makePerspective((x/half-camera.aspect)*camera.near/f,(x/half+camera.aspect)*camera.near/f,(y/half+1)*camera.near/f,(y/half-1)*camera.near/f,camera.near,camera.far)
  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
  weatherFX.frame(dt,stage.height*f*.5)
- renderer.render(scene,camera)
+ if(outgoing){
+   outgoing.start??=t
+   const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?400:2500
+   const progress=Math.min(1,(t-outgoing.start)/duration)
+   renderer.render(outgoing.mesh,outgoing.camera)
+   renderer.clearDepth()
+   renderer.autoClear=false
+   surface.material.opacity=progress*progress*(3-2*progress)
+   renderer.render(scene,camera)
+   renderer.autoClear=true
+   if(progress===1)finishDissolve()
+ }else renderer.render(scene,camera)
  for(const [pin,at] of pins){
  const v=at.clone().project(camera)
  pin.style.left=offset+(1+v.x)*width*.5+'px';pin.style.top=(1-v.y)*height*.5+'px'
@@ -200,6 +243,10 @@ function render(t){
  if(fade===1)document.body.classList.remove('moving')
  }
  ready=true
+ if(playing&&!document.hidden&&!outgoing&&fade===1&&t>=advanceAt&&
+    !pointers.size&&el('conditions').hidden&&!document.body.classList.contains('moving')){
+   visit(index+1,false,true)
+ }
 }
 const pointers=new Map()
 function zoomAt(ratio,x,y){
@@ -211,6 +258,7 @@ function zoomAt(ratio,x,y){
 stage.onwheel=e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*(e.deltaMode?.05:.0014)),e.clientX,e.clientY);show()}
 stage.ondblclick=e=>zoom>1.12?reset():zoomAt(1.95,e.clientX,e.clientY)
 stage.onpointerdown=e=>{
+ restartHold()
  stage.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)
 }
 stage.onpointermove=e=>{
@@ -243,7 +291,8 @@ window.onkeydown=e=>{
 }
 weatherPanel(settings=>{
  weatherFX.set(settings)
- if(settings.changed){season=settings.name;if(distance)selectSurface()}
+ restartHold()
+ if(settings.changed){finishDissolve();season=settings.name;if(distance)selectSurface()}
 })
 visit(0,true)
 show();renderer.setAnimationLoop(render)
