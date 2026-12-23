@@ -6,7 +6,7 @@ const page=await browser.newPage({viewport:{width:1152,height:768}})
 const errors=[]
 page.on('pageerror',e=>errors.push(e))
 page.on('console',m=>{if(m.type()==='error') errors.push(m.text())})
-await page.goto(require('url').pathToFileURL(process.cwd()+'/Briarbend.html').href)
+await page.goto(require('url').pathToFileURL(process.cwd()+'/index.html').href)
 await page.click('#weather')
 for(const view of ['Pool','Patio','Poolside']){
  if(view==='Poolside'){await page.click('#free');await page.click('#snow')}

@@ -1,6 +1,12 @@
 # Christmas on Briarbend
 
-Open Briarbend.html in a WebGL 2 browser. It contains both tours, including five locations in five weather presets, the 3D model and textures. It works offline.
+Open index.html in a WebGL 2 browser. It contains both tours, including five locations in five weather presets, the 3D model and textures. It works offline.
+
+## Watching on a TV
+
+Open [the tour](https://benwmax.github.io/XMAS-home/). On your Apple device, choose Screen Mirroring in Control Center and select the TV. Turn a phone sideways and tap the TV icon in the upper right. TV mode requests fullscreen and keeps the screen awake where supported. Controls fade after a few seconds. Tap or move the pointer to bring them back. Tap the TV icon again to exit.
+
+Mirroring preserves the source screen's proportions. Some TVs show side bars with phones or tablets. For edge-to-edge framing, use a 16:9 display. Run node check-tv.cjs to check the layout in Edge.
 
 ## Weather
 
@@ -16,7 +22,7 @@ The five photographic scenes are AI-generated interpretations based on public [l
 
 ## Editing
 
-The pool and spa animation uses water.js. Run node check-water.cjs to check motion in both modes. The photo tour uses tour.js and the images in tour/ and seasons/. The free-orbit exterior model, plants and materials are in scene.js. Both modes use shell.html and entry.js. Run npm ci and npm run build to regenerate Briarbend.html. On Windows with Edge installed, npm test exercises the navigation, snow controls, zoom and mobile layout, then captures previews.
+The pool and spa animation uses water.js. Run node check-water.cjs to check motion in both modes. The photo tour uses tour.js and the images in tour/ and seasons/. The free-orbit exterior model, plants and materials are in scene.js. Both modes use shell.html and entry.js. Run npm ci and npm run build to regenerate index.html. On Windows with Edge installed, npm test exercises the navigation, snow controls, zoom and mobile layout, then captures previews.
 
 ## Materials
 

@@ -8,7 +8,7 @@ const assert=require('node:assert/strict')
  const errors=[]
  p.on('pageerror',e=>{console.error(e);errors.push(e)})
  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.error(m.text().slice(0,450))}})
- await p.goto(require('url').pathToFileURL(process.cwd()+'/Briarbend.html').href)
+ await p.goto(require('url').pathToFileURL(process.cwd()+'/index.html').href)
  const select=async name=>{
  if(!await p.isVisible('#conditions'))await p.click('#forecast')
  await p.click('[data-name="'+name+'"]')

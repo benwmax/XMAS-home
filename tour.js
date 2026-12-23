@@ -17,10 +17,7 @@ const el=id=>document.getElementById(id)
 const icon=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'
 const chevron='M6 14l6-6 6 6'
 el('center').innerHTML=icon('M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6 M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0')
-el('expand').innerHTML=icon('M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5')
 el('free').insertAdjacentHTML('afterbegin',icon('M12 2L3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10'))
-el('expand').hidden=!document.fullscreenEnabled
-el('expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 const stage=el('stage'),still=el('still'),context=still.getContext('2d')
 const renderer=new T.WebGLRenderer({canvas:stage,antialias:true,preserveDrawingBuffer:true})
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(50,1,.03,90)
@@ -91,9 +88,15 @@ function constrain(){
  const dy=Math.max(0,extent*.5-half)
  tx=clamp(tx,-dx,dx);ty=clamp(ty,-dy,dy)
 }
+let offset=0
 function size(){
- width=innerWidth;height=innerHeight
- renderer.setPixelRatio(Math.min(2,devicePixelRatio))
+ height=innerHeight
+ // Limit vertical cropping on very wide phones and ultrawide displays.
+ width=Math.min(innerWidth,2*height)
+ offset=(innerWidth-width)/2
+ stage.style.left=still.style.left=offset+'px'
+ still.style.width=width+'px';still.style.height=height+'px'
+ renderer.setPixelRatio(Math.min(2,devicePixelRatio,Math.sqrt(8294400/(width*height))))
  renderer.setSize(width,height)
  camera.aspect=width/height
  base=Math.max(1,camera.aspect/1.5)*1.013
@@ -188,7 +191,7 @@ function render(t){
  renderer.render(scene,camera)
  for(const [pin,at] of pins){
  const v=at.clone().project(camera)
- pin.style.left=(1+v.x)*width*.5+'px';pin.style.top=(1-v.y)*height*.5+'px'
+ pin.style.left=offset+(1+v.x)*width*.5+'px';pin.style.top=(1-v.y)*height*.5+'px'
  pin.hidden=Math.abs(v.x)>.95||Math.abs(v.y)>.9
  }
  if(fade<1){
@@ -202,7 +205,7 @@ const pointers=new Map()
 function zoomAt(ratio,x,y){
  let old=zoom;zoom=clamp(zoom*ratio,1,3.3)
  const delta=extent/base*(1/old-1/zoom)
- tx+=(x-width/2)*delta/height;ty-=(y-height/2)*delta/height
+ tx+=(x-innerWidth/2)*delta/height;ty-=(y-height/2)*delta/height
  constrain()
 }
 stage.onwheel=e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*(e.deltaMode?.05:.0014)),e.clientX,e.clientY);show()}
@@ -220,7 +223,7 @@ stage.onpointermove=e=>{
  zoomAt(dist(e)/Math.max(1,dist(old)),(other.clientX+e.clientX)/2,(other.clientY+e.clientY)/2)
  }else{
  const dx=e.clientX-old.clientX,dy=e.clientY-old.clientY
- if(zoom===1&&camera.aspect>=1.35&&Math.abs(dx)+Math.abs(dy)>0)zoomAt(1.23,width/2,height/2)
+ if(zoom===1&&camera.aspect>=1.35&&Math.abs(dx)+Math.abs(dy)>0)zoomAt(1.23,innerWidth/2,height/2)
  tx-=dx*extent/(height*zoom*base);ty+=dy*extent/(height*zoom*base)
  constrain()
  }
@@ -232,8 +235,9 @@ window.onkeydown=e=>{
  show()
  if(e.key==='ArrowRight')visit(index+1)
  if(e.key==='ArrowLeft')visit(index-1)
- if(e.key==='+'||e.key==='=')zoomAt(1.25,width/2,height/2)
- if(e.key==='-')zoomAt(.8,width/2,height/2)
+ if(e.target.type==='range')return
+ if(e.key==='+'||e.key==='=')zoomAt(1.25,innerWidth/2,height/2)
+ if(e.key==='-')zoomAt(.8,innerWidth/2,height/2)
  if(e.key==='Escape'||e.key==='0')reset()
  if(e.code==='Space'&&e.target===document.body&&!el('weather').hidden){e.preventDefault();el('weather').click()}
 }

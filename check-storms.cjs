@@ -8,7 +8,7 @@ try{
  page.on('pageerror',e=>{console.log(e);errors.push(e)})
  page.on('console',m=>{if(m.type()==='error'){console.log(m.text().slice(0,500));errors.push(m.text())}})
  page.setDefaultTimeout(12000)
- await page.goto(require('url').pathToFileURL(process.cwd()+'/Briarbend.html').href)
+ await page.goto(require('url').pathToFileURL(process.cwd()+'/index.html').href)
  async function select(name){
   if(!await page.isVisible('#conditions'))await page.click('#forecast')
   await page.click('[data-name="'+name+'"]')

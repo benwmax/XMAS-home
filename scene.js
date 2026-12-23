@@ -531,7 +531,7 @@ controls.target.set(...[[0,3.82,1],[-2,2.54,-13],[0,1,-6]][i])
 camera.position.set(...[[-3,2.26,21+extra*14],[-5.6,7.1,-30.5-extra*10],[-17,26,19+extra*27]][i])
 controls.update()
 document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('active',i===j))}
-function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight)
+function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,1.75,Math.sqrt(8294400/(innerWidth*innerHeight))));renderer.setSize(innerWidth,innerHeight)
 camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();scale.value=renderer.domElement.height*1.3;setView(view)}
 resize();window.onresize=resize
 let prev=performance.now(),timer

@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Christmas on Briarbend</title>
+<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Christmas on Briarbend</title>
 <style>
 body{margin:0;background:#0b1832;color:#fff7e2;font:14px system-ui;overflow:hidden}
 canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
@@ -46,7 +46,7 @@ button:focus-visible,a:focus-visible{outline:2px solid white}
 <div class="toolbar chrome">
 <button id="center" aria-label="Reset view" title="Reset view"></button>
 <button id="weather" aria-label="Pause snow" title="Pause snow"></button>
-<button id="expand" aria-label="Full screen" title="Full screen"></button>
+<button id="expand" aria-label="TV mode" title="TV mode for screen mirroring" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8"/></svg><span>TV</span></button>
 <a id="free" href="#model">3D orbit</a></div>
 <div id="locations" class="chrome" role="navigation" aria-label="Tour stops"></div>
 </main>
@@ -71,6 +71,29 @@ button:focus-visible,a:focus-visible{outline:2px solid white}
 #intensity{width:100%;margin:10px 0 1px;accent-color:#ffe2b5;cursor:pointer;min-height:24px}
 @media(max-width:600px){#climate{left:12px;top:12px}#forecast{padding:10px 12px;gap:6px}}
 @media(max-width:402px){#forecast span{display:none}}
+body{--edge:clamp(12px,2vw,20px);--top:max(var(--edge),env(safe-area-inset-top));--bottom:max(22px,env(safe-area-inset-bottom))}
+body.tv{--edge:min(4vw,5vh);--bottom:max(5vh,env(safe-area-inset-bottom))}
+#climate{left:max(var(--edge),env(safe-area-inset-left));top:var(--top);transform-origin:top left}
+.toolbar{right:max(var(--edge),env(safe-area-inset-right));top:var(--top);transform-origin:top right}
+.toolbar #return{position:static}
+#locations,nav{bottom:var(--bottom);transform-origin:bottom center}
+#conditions{max-height:calc(100dvh - var(--top) - 110px - env(safe-area-inset-bottom))}
+#expand[aria-pressed=true]{background:#fff4df;color:#17202c}
+#climate{transition:opacity .35s}
+.tv:is(.quiet,.idle){cursor:none}
+.tv:is(.quiet,.idle) canvas{cursor:none}
+.tv:is(.quiet,.idle) :is(.toolbar,#locations,#climate,nav,#pins):not(:has(:focus-visible,[aria-expanded=true])){
+ opacity:0;pointer-events:none
+}
+@media(min-width:1200px) and (min-height:800px){
+ .tv{--ui:1.3}
+ .tv .toolbar,.tv #climate{transform:scale(var(--ui,1.3))}
+ .tv #locations,.tv nav{transform:translateX(-50%) scale(var(--ui,1.3))}
+}
+@media(min-width:1800px) and (min-height:1000px){body.tv{--ui:1.6}}
+@media(min-width:3000px) and (min-height:1800px){body.tv{--ui:2.5}}
+@media(max-width:540px){#expand span,#free svg{display:none}}
+@media(max-width:380px){.toolbar button,.toolbar a{padding:0 6px;min-width:34px}#forecast{padding:8px}}
 </style>
 <aside id="climate">
 <button hidden id="forecast" aria-expanded="false" aria-label="Weather" aria-controls="conditions" title="Weather"></button>

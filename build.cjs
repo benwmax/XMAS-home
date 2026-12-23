@@ -24,6 +24,6 @@ async function build() {
   })
   const js = result.outputFiles[0].text
   const html = fs.readFileSync('shell.html','utf8').replace('/*scene*/',()=>js.replace(/<\/script/gi,'<\\/script'))
-  fs.writeFileSync('Briarbend.html',html)
+  fs.writeFileSync('index.html',html)
 }
 build().catch(err=>{console.error(err.message);process.exitCode=1})

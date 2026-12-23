@@ -4,7 +4,7 @@ const browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swi
 try{
 const p=await browser.newPage({viewport:{width:1800,height:1200}})
 p.on('pageerror',console.error);p.on('console',m=>console.log(m.text().slice(0,300)))
-let errors=[]; p.on('pageerror',e=>errors.push(e));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});await p.goto(require('url').pathToFileURL(process.cwd()+'/Briarbend.html').href)
+let errors=[]; p.on('pageerror',e=>errors.push(e));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});await p.goto(require('url').pathToFileURL(process.cwd()+'/index.html').href)
 
 await p.waitForSelector('#stage')
 await p.getByRole('button',{name:'Front yard',exact:true}).and(p.locator('[aria-current=step]')).waitFor({timeout:4000})

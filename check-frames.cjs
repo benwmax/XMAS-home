@@ -19,7 +19,7 @@ const {pathToFileURL} = require('node:url')
        return original.apply(this,args)
      }
    })
-   await page.goto(pathToFileURL(process.cwd()+'/Briarbend.html').href)
+   await page.goto(pathToFileURL(process.cwd()+'/index.html').href)
    for(const name of ['Winter','Spring','Summer','Fall','Rainy']){
      if(name!=='Winter'){
        await page.click('#forecast')
